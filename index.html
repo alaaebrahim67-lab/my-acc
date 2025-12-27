@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام المحاسب الذكي | المطور علاء الصنوي</title>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+    <style>
+        :root {
+            --primary-color: #4f46e5;
+            --secondary-color: #818cf8;
+            --bg-dark: #0f172a;
+            --card-dark: #1e293b;
+            --text-main: #f8fafc;
+            --text-dim: #94a3b8;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+        }
+
+        body.light-mode {
+            --bg-dark: #f1f5f9;
+            --card-dark: #ffffff;
+            --text-main: #1e293b;
+            --text-dim: #64748b;
+        }
+        body.light-mode .form-control { background: #f8fafc; border-color: #cbd5e1; color: #1e293b; }
+        body.light-mode th { background: #e2e8f0; }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            margin: 0; padding-bottom: 80px;
+            transition: background 0.3s ease;
+        }
+
+        .app-wrapper { width: 100%; max-width: 1000px; margin: auto; min-height: 100vh; }
+
+        header {
+            background: linear-gradient(135deg, #1e1b4b 0%, #1e293b 100%);
+            padding: 25px; text-align: center;
+            border-bottom: 3px solid var(--primary-color);
+            border-radius: 0 0 30px 30px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+        }
+        header .dev-tag { color: var(--warning); font-weight: bold; font-size: 14px; margin-top: 5px; display: block; }
+
+        .main-nav {
+            display: flex; background: var(--card-dark); margin: -20px 20px 20px 20px;
+            padding: 8px; border-radius: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            overflow-x: auto; gap: 5px;
+        }
+        .nav-item {
+            flex: 1; padding: 12px; border: none; background: transparent; color: var(--text-dim);
+            font-weight: 600; cursor: pointer; border-radius: 10px; transition: 0.3s;
+            display: flex; flex-direction: column; align-items: center; font-size: 11px;
+            min-width: 65px;
+        }
+        .nav-item.active { background: var(--primary-color); color: white; }
+        .nav-item i { font-size: 18px; margin-bottom: 5px; }
+
+        .content-section { padding: 0 20px; display: none; animation: fadeIn 0.4s ease; }
+        .content-section.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .form-card { background: var(--card-dark); padding: 25px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.05); margin-bottom: 20px; position: relative; }
+        .form-control {
+            width: 100%; background: #0f172a; border: 1px solid #334155; padding: 12px;
+            border-radius: 10px; color: white; font-size: 16px; box-sizing: border-box; outline: none; margin-bottom: 10px;
+        }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th { background: #1e293b; color: var(--text-dim); padding: 12px; font-size: 13px; }
+        td { padding: 12px; text-align: center; border-bottom: 1px solid #334155; font-size: 14px; }
+
+        .btn { padding: 12px; border: none; border-radius: 10px; font-weight: bold; cursor: pointer; width: 100%; transition: 0.3s; }
+        .btn-primary { background: var(--primary-color); color: white; }
+        .btn-success { background: var(--success); color: white; }
+        .btn-warning { background: var(--warning); color: white; }
+
+        #edit-modal, #calc-modal {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 20000;
+            display: none; align-items: center; justify-content: center;
+        }
+
+        #lock-screen {
+            position: fixed; inset: 0; background: var(--bg-dark); z-index: 30000;
+            display: none; align-items: center; justify-content: center; flex-direction: column;
+        }
+
+        .settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .setting-item {
+            background: var(--card-dark); padding: 20px; border-radius: 20px;
+            text-align: center; cursor: pointer; border: 1px solid transparent; transition: 0.3s;
+        }
+        .setting-item i { font-size: 24px; margin-bottom: 10px; color: var(--primary-color); display: block; }
+
+        #toast {
+            position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+            background: var(--primary-color); color: white; padding: 10px 25px; border-radius: 50px;
+            display: none; z-index: 10001;
+        }
+
+        .calc-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 10px; }
+        .calc-btn { padding: 15px; border: none; border-radius: 10px; background: #334155; color: white; font-weight: bold; cursor: pointer; }
+        .calc-btn.op { background: var(--primary-color); }
+        .calc-btn.res { background: var(--success); grid-column: span 2; }
+        .fab-calc {
+            position: fixed; bottom: 90px; left: 20px; width: 50px; height: 50px;
+            border-radius: 25px; background: var(--warning); color: white;
+            display: flex; align-items: center; justify-content: center; font-size: 20px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3); cursor: pointer; z-index: 1000;
+        }
+
+        #print-area {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: white; z-index: 40000;
+            overflow-y: auto;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .no-print-zone { display: flex; gap: 10px; margin-bottom: 30px; justify-content: center; background: #f1f5f9; padding: 15px; border-radius: 15px; flex-wrap: wrap; }
+
+        .stats-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 15px; margin-bottom: 20px; }
+        .stat-box { background: var(--card-dark); padding: 15px; border-radius: 15px; text-align: center; border: 1px solid rgba(255,255,255,0.05); transition: 0.3s; }
+        .stat-box:hover { transform: translateY(-5px); box-shadow: 0 5px 15px rgba(0,0,0,0.3); }
+
+        .log-item { border-right: 3px solid var(--primary-color); background: rgba(0,0,0,0.05); padding: 10px; margin-bottom: 8px; font-size: 13px; border-radius: 5px; text-align: right; }
+
+        @media print {
+            body * { visibility: hidden !important; }
+            #print-area, #print-area * { visibility: visible !important; }
+            #print-area { position: absolute !important; left: 0 !important; top: 0 !important; display: block !important; width: 100% !important; height: auto !important; }
+            .no-print-zone { display: none !important; } 
+        }
+    </style>
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<script>
+  // تسجيل الـ Service Worker برمجياً
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js')
+        .then(reg => console.log('تطبيق علاء جاهز للعمل!'))
+        .catch(err => console.log('خطأ في التسجيل', err));
+    });
+  }
+</script>
+
+</head>
+<body>
+
+<div id="lock-screen">
+    <i class="fas fa-shield-alt" style="font-size: 50px; color: var(--primary-color); margin-bottom: 15px;"></i>
+    <h3>نظام المحاسب المحمي</h3>
+    <p>المطور: علاء الصنوي</p>
+    <input type="password" id="app-pass" class="form-control" style="width:250px; text-align:center;" placeholder="كلمة المرور">
+    <div style="margin-bottom:15px; color:var(--text-dim); font-size: 14px;">
+        <input type="checkbox" id="remember-me"> تذكرني على هذا الجهاز
+    </div>
+    <button class="btn btn-primary" style="width:250px;" onclick="unlock()">دخول</button>
+    <button id="biometric-btn" class="btn" style="width:250px; background:#475569; color:white; margin-top:10px; display:none;" onclick="biometricUnlock()">
+        <i class="fas fa-fingerprint"></i> دخول بالبصمة
+    </button>
+</div>
+
+<div id="calc-modal">
+    <div class="form-card" style="width:90%; max-width:320px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+            <h3 style="margin:0;"><i class="fas fa-calculator"></i> آلة حاسبة</h3>
+            <button onclick="toggleCalc()" style="background:none; border:none; color:var(--danger); font-size:20px;"><i class="fas fa-times"></i></button>
+        </div>
+        <input type="text" id="calc-display" class="form-control" style="text-align:left; font-size:24px; height:60px;" readonly placeholder="0">
+        <div class="calc-grid">
+            <button class="calc-btn" onclick="calcInput('7')">7</button><button class="calc-btn" onclick="calcInput('8')">8</button><button class="calc-btn" onclick="calcInput('9')">9</button><button class="calc-btn op" onclick="calcInput('/')">÷</button>
+            <button class="calc-btn" onclick="calcInput('4')">4</button><button class="calc-btn" onclick="calcInput('5')">5</button><button class="calc-btn" onclick="calcInput('6')">6</button><button class="calc-btn op" onclick="calcInput('*')">×</button>
+            <button class="calc-btn" onclick="calcInput('1')">1</button><button class="calc-btn" onclick="calcInput('2')">2</button><button class="calc-btn" onclick="calcInput('3')">3</button><button class="calc-btn op" onclick="calcInput('-')">-</button>
+            <button class="calc-btn" onclick="calcInput('0')">0</button><button class="calc-btn" onclick="calcInput('.')">.</button><button class="calc-btn" onclick="calcClear()" style="color:var(--danger)">C</button><button class="calc-btn op" onclick="calcInput('+')">+</button>
+            <button class="calc-btn res" onclick="calcSolve()">=</button>
+            <button class="calc-btn res" style="background:var(--warning); grid-column: span 2;" onclick="copyToIn()">نسخ للمبلغ</button>
+        </div>
+    </div>
+</div>
+
+<div class="fab-calc" onclick="toggleCalc()"><i class="fas fa-calculator"></i></div>
+
+<div id="edit-modal">
+    <div class="form-card" style="width:90%; max-width:450px;">
+        <h3><i class="fas fa-edit"></i> تعديل البيانات</h3>
+        <input type="hidden" id="edit-id">
+        <input type="number" id="edit-amount" class="form-control" placeholder="المبلغ">
+        <input type="text" id="edit-note" class="form-control" placeholder="البيان">
+        <div style="display:flex; gap:10px;">
+            <button class="btn btn-primary" onclick="saveEdit()">حفظ</button>
+            <button class="btn" style="background:#64748b; color:white;" onclick="closeEdit()">إلغاء</button>
+        </div>
+    </div>
+</div>
+
+<div class="app-wrapper">
+    <header>
+        <h1>المحاسب الذكي PRO</h1>
+        <span class="dev-tag"><i class="fas fa-code"></i> تصميم وتطوير: علاء الصنوي</span>
+    </header>
+
+    <nav class="main-nav">
+        <button id="nav-add" class="nav-item active" onclick="switchTab('add', this)"><i class="fas fa-plus"></i>إدخال</button>
+        <button class="nav-item" onclick="switchTab('list', this)"><i class="fas fa-list"></i>السجل</button>
+        <button class="nav-item" onclick="switchTab('search', this)"><i class="fas fa-search"></i>كشف</button>
+        <button class="nav-item" onclick="switchTab('stats', this)"><i class="fas fa-chart-line"></i>تقارير</button>
+        <button class="nav-item" onclick="switchTab('settings', this)"><i class="fas fa-cog"></i>إعدادات</button>
+    </nav>
+
+    <section id="pane-add" class="content-section active">
+        <div class="form-card">
+            <input type="text" id="in-name" list="names-list" class="form-control" placeholder="اسم العميل..." oninput="getHint(this.value)">
+            <div id="hint" style="font-size:12px; color:var(--success); margin-bottom:10px;"></div>
+            <input type="date" id="in-date" class="form-control">
+            <div style="display:flex; gap:10px;">
+                <input type="number" id="in-amount" class="form-control" placeholder="المبلغ">
+                <input type="text" id="in-curr" list="curr-list" class="form-control" value="ريال يمني">
+            </div>
+            <select id="in-type" class="form-control">
+                <option value="in">لهُ (دائن)</option>
+                <option value="out">عليهِ (مدين)</option>
+            </select>
+            <input type="tel" id="in-phone" class="form-control" placeholder="رقم الهاتف">
+            <input type="text" id="in-note" class="form-control" placeholder="البيان...">
+            <button class="btn btn-primary" onclick="saveTransaction()"><i class="fas fa-save"></i> حفظ العملية</button>
+        </div>
+    </section>
+
+    <section id="pane-list" class="content-section">
+        <div style="margin-bottom: 15px;">
+            <button class="btn btn-warning" onclick="printAllBalances()" style="width: auto; padding: 10px 20px;">
+                <i class="fas fa-print"></i> طباعة كشف الأرصدة الجماعي
+            </button>
+        </div>
+        <div class="form-card" style="overflow-x:auto;">
+            <table>
+                <thead><tr><th>الاسم</th><th>الرصيد</th><th>العملة</th><th>إجراء</th></tr></thead>
+                <tbody id="full-list-body"></tbody>
+            </table>
+        </div>
+    </section>
+
+    <section id="pane-search" class="content-section">
+        <div class="form-card">
+            <select id="select-statement" class="form-control" onchange="renderStatement(this.value)"></select>
+            <div id="statement-area" style="margin-top:20px;"></div>
+        </div>
+    </section>
+
+    <section id="pane-stats" class="content-section">
+        <div class="stats-summary" id="general-stats" style="margin-bottom: 15px;"></div>
+        <div id="debt-summary-area" class="stats-summary" style="margin-bottom: 20px;"></div>
+        <div id="stats-summary-cards" class="stats-summary"></div>
+        <div class="form-card" style="height:350px;">
+            <canvas id="financeChart"></canvas>
+        </div>
+    </section>
+
+    <section id="pane-settings" class="content-section">
+        <div class="settings-grid">
+            <div class="setting-item" onclick="toggleTheme()"><i class="fas fa-moon" id="theme-icon"></i>الوضع الليلي</div>
+            <div class="setting-item" onclick="manageLock()"><i class="fas fa-lock"></i>قفل النظام</div>
+            <div class="setting-item" onclick="backup()"><i class="fas fa-cloud-download-alt"></i>نسخة احتياطية</div>
+            <div class="setting-item" onclick="document.getElementById('importFile').click()"><i class="fas fa-cloud-upload-alt"></i>استعادة بيانات</div>
+            <div class="setting-item" onclick="smartReset()" style="border: 1px solid var(--primary-color);"><i class="fas fa-microchip" style="color:var(--primary-color)"></i>تصفير ذكي</div>
+            <div class="setting-item" onclick="clearFullDatabase()" style="border: 1px solid var(--danger);"><i class="fas fa-trash-alt" style="color:var(--danger)"></i>تصفير شامل</div>
+            <div class="setting-item" onclick="setupBiometric()"><i class="fas fa-fingerprint"></i>تفعيل البصمة</div>
+            <div class="setting-item" onclick="viewActivityLogs()"><i class="fas fa-history"></i>سجل النشاط</div>
+            <div class="setting-item" style="grid-column: span 2;"><i class="fas fa-database"></i><span id="db-size">حجم البيانات: جاري الحساب...</span></div>
+        </div>
+        <input type="file" id="importFile" style="display:none" onchange="restore(event)">
+        <div style="text-align:center; margin-top:40px;"><h3 style="color:var(--primary-color)">المبرمج: علاء الصنوي</h3></div>
+    </section>
+</div>
+
+<div id="toast"></div>
+<div id="print-area"></div>
+<datalist id="names-list"></datalist>
+<datalist id="curr-list"><option value="ريال يمني"><option value="ريال سعودي"><option value="دولار"></datalist>
+
+<script>
+    // ==========================================
+    // 1. تهيئة المتغيرات وقاعدة البيانات
+    // ==========================================
+    let db = JSON.parse(localStorage.getItem('alaa_v6_db')) || [];
+    let myChart = null;
+    let activityLogs = JSON.parse(localStorage.getItem('alaa_logs')) || [];
+
+    // ==========================================
+    // 2. دوال مساعدة لنظام البصمة (جديد)
+    // ==========================================
+    // تحويل البيانات من صيغة المتصفح إلى نص للحفظ
+    const bufferToBase64 = (buffer) => {
+        return btoa(String.fromCharCode(...new Uint8Array(buffer)));
+    };
+    // تحويل النص المحفوظ إلى بيانات للمتصفح
+    const base64ToBuffer = (base64) => {
+        const binaryString = atob(base64);
+        const len = binaryString.length;
+        const bytes = new Uint8Array(len);
+        for (let i = 0; i < len; i++) {
+            bytes[i] = binaryString.charCodeAt(i);
+        }
+        return bytes.buffer;
+    };
+
+    // ==========================================
+    // 3. نظام سجل النشاط
+    // ==========================================
+    function addLog(action, detail) {
+        const log = {
+            time: new Date().toLocaleString('ar-YE'),
+            action: action,
+            detail: detail
+        };
+        activityLogs.unshift(log);
+        if(activityLogs.length > 50) activityLogs.pop(); 
+        localStorage.setItem('alaa_logs', JSON.stringify(activityLogs));
+    }
+
+    function viewActivityLogs() {
+        const logHtml = activityLogs.map(l => `
+            <div class="log-item">
+                <small style="color:#64748b">${l.time}</small><br>
+                <strong>${l.action}:</strong> ${l.detail}
+            </div>
+        `).join('');
+        
+        const area = document.getElementById('print-area');
+        area.style.display = 'block';
+        area.innerHTML = `
+            <div class="no-print-zone">
+                <button onclick="this.parentElement.parentElement.style.display='none'" class="btn" style="width:auto;background:#64748b;color:white">إغلاق</button>
+            </div>
+            <div style="padding:20px; direction:rtl; color:black; background:white; font-family:Arial;">
+                <h3><i class="fas fa-history"></i> سجل نشاط النظام</h3>
+                <hr>
+                ${logHtml || "لا توجد سجلات حالياً"}
+            </div>
+        `;
+    }
+
+    // ==========================================
+    // 4. نظام البصمة الحقيقي (WebAuthn)
+    // ==========================================
+    
+    // إعداد/تفعيل أو إلغاء البصمة
+    async function setupBiometric() {
+        // فحص دعم المتصفح
+        if (!window.PublicKeyCredential) {
+            return alert("عذراً، متصفحك أو اتصالك الحالي لا يدعم المصادقة البيومترية.");
+        }
+
+        // إذا كانت مفعلة مسبقاً، نقوم بإلغائها
+        if (localStorage.getItem('biometric_enabled') === 'true') {
+            if(confirm("البصمة مفعلة بالفعل. هل تريد إلغاء التفعيل؟")) {
+                localStorage.removeItem('biometric_enabled');
+                localStorage.removeItem('biometric_credId');
+                showToast("تم تعطيل الدخول بالبصمة 🚫");
+                addLog("إعدادات", "تم إلغاء تفعيل البصمة");
+                updateBiometricUI();
+            }
+            return;
+        }
+
+        try {
+            // إنشاء خيارات التشفير
+            const challenge = new Uint8Array(32);
+            window.crypto.getRandomValues(challenge);
+            const userId = new Uint8Array(16);
+            window.crypto.getRandomValues(userId);
+
+            const publicKey = {
+                challenge: challenge,
+                rp: { name: "نظام المحاسب الذكي" },
+                user: {
+                    id: userId,
+                    name: "admin@accountant.local",
+                    displayName: "مدير النظام"
+                },
+                pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
+                authenticatorSelection: {
+                    authenticatorAttachment: "platform", // استخدام بصمة الجهاز نفسه
+                    userVerification: "required"
+                },
+                timeout: 60000
+            };
+
+            showToast("الرجاء تأكيد البصمة الآن...");
+            
+            // طلب إنشاء مفتاح مرور من المتصفح
+            const credential = await navigator.credentials.create({ publicKey });
+
+            // حفظ معرف البصمة
+            const rawId = bufferToBase64(credential.rawId);
+            localStorage.setItem('biometric_credId', rawId);
+            localStorage.setItem('biometric_enabled', 'true');
+            
+            showToast("تم تفعيل البصمة بنجاح ✅");
+            addLog("إعدادات", "تم تفعيل المصادقة بالبصمة");
+            updateBiometricUI();
+
+        } catch (err) {
+            console.error(err);
+            alert("فشل تفعيل البصمة. تأكد من أن جهازك يحتوي على قفل شاشة ومستشعر بصمة، وأنك تستخدم HTTPS أو Localhost.");
+        }
+    }
+
+    // الدخول باستخدام البصمة
+    async function biometricUnlock() {
+        const savedId = localStorage.getItem('biometric_credId');
+        
+        if (!savedId || localStorage.getItem('biometric_enabled') !== 'true') {
+            return showToast("البصمة غير مفعلة من الإعدادات");
+        }
+
+        try {
+            const challenge = new Uint8Array(32);
+            window.crypto.getRandomValues(challenge);
+
+            const publicKey = {
+                challenge: challenge,
+                allowCredentials: [{
+                    id: base64ToBuffer(savedId),
+                    type: "public-key"
+                }],
+                userVerification: "required"
+            };
+
+            showToast("جاري التحقق من البصمة...");
+
+            // استدعاء نافذة البصمة للمطابقة
+            await navigator.credentials.get({ publicKey });
+
+            // إذا نجحت العملية (لم يحدث خطأ)، نفتح النظام
+            document.getElementById('lock-screen').style.display = 'none';
+            showToast("مرحباً بك! تم الدخول بنجاح 🔓");
+            addLog("تسجيل دخول", "تم الدخول عبر البصمة");
+
+        } catch (err) {
+            console.error(err);
+            showToast("فشلت المطابقة أو تم الإلغاء ❌");
+        }
+    }
+
+    // تحديث واجهة الأزرار بناء على حالة البصمة
+    function updateBiometricUI() {
+        // تحديث زر الإعدادات
+        const btnSetting = document.querySelector(".setting-item[onclick='setupBiometric()']");
+        const isEnabled = localStorage.getItem('biometric_enabled') === 'true';
+        
+        if(btnSetting) {
+            if(isEnabled) {
+                btnSetting.innerHTML = `<i class="fas fa-fingerprint" style="color:var(--success)"></i>إلغاء البصمة`;
+                btnSetting.style.borderColor = "var(--success)";
+            } else {
+                btnSetting.innerHTML = `<i class="fas fa-fingerprint"></i>تفعيل البصمة`;
+                btnSetting.style.borderColor = "transparent";
+            }
+        }
+        
+        // تحديث زر شاشة القفل
+        const lockBtn = document.getElementById('biometric-btn');
+        if(lockBtn) {
+            lockBtn.style.display = isEnabled ? 'block' : 'none';
+        }
+    }
+
+    // ==========================================
+    // 5. الوظائف الأساسية للنظام (الحسابات، الطباعة، الخ)
+    // ==========================================
+
+    function executePrint() {
+        showToast("جاري فتح نافذة الطباعة...");
+        setTimeout(() => { window.print(); }, 500);
+    }
+
+    function renderStats() {
+        const currs = [...new Set(db.map(i => i.curr))];
+        const summary = document.getElementById('stats-summary-cards');
+        const generalArea = document.getElementById('general-stats');
+        const debtArea = document.getElementById('debt-summary-area');
+        const totalClients = [...new Set(db.map(i => i.name))].length;
+        const totalOps = db.reduce((acc, curr) => acc + curr.history.length, 0);
+        
+        generalArea.innerHTML = `<div class="stat-box" style="background:var(--primary-color)"><h4 style="color:white; margin:0">إجمالي العملاء</h4><p style="color:white; font-size:20px; font-weight:bold; margin:5px 0">${totalClients}</p></div><div class="stat-box" style="background:var(--secondary-color)"><h4 style="color:white; margin:0">إجمالي العمليات</h4><p style="color:white; font-size:20px; font-weight:bold; margin:5px 0">${totalOps}</p></div>`;
+        summary.innerHTML = ""; debtArea.innerHTML = ""; const tIn = [], tOut = [];
+
+        currs.forEach((c) => {
+            const sumIn = db.filter(i => i.curr === c && i.type === 'in').reduce((a, b) => a + b.total, 0);
+            const paidBack = db.filter(i => i.curr === c && i.type === 'out' && i.history.some(h => h.n.includes("سداد"))).reduce((a, b) => a + b.total, 0);
+            const netDebt = sumIn - paidBack;
+            debtArea.innerHTML += `<div class="stat-box" style="border: 2px solid var(--warning); background: rgba(245, 158, 11, 0.05);"><h4 style="color:var(--warning)">صافي الدين المتبقي (${c})</h4><p style="color:var(--text-main); font-weight:bold; font-size:20px;">${(netDebt > 0 ? netDebt : 0).toLocaleString()}</p><div style="font-size:11px; color:var(--text-dim); border-top:1px solid #334155; padding-top:5px; margin-top:5px;"><span>أصل الدين: ${sumIn.toLocaleString()}</span><br><span>ما تم تسديده: ${paidBack.toLocaleString()}</span></div></div>`;
+            const totalOutVal = db.filter(i => i.curr === c && i.type === 'out').reduce((a, b) => a + b.total, 0);
+            tIn.push(sumIn); tOut.push(totalOutVal);
+            summary.innerHTML += `<div class="stat-box" style="border-bottom: 4px solid var(--success)"><h4>إجمالي دائن/له (${c})</h4><p style="color:var(--success); font-weight:bold;">${sumIn.toLocaleString()}</p></div><div class="stat-box" style="border-bottom: 4px solid var(--danger)"><h4>إجمالي مدين/عليه (${c})</h4><p style="color:var(--danger); font-weight:bold;">${totalOutVal.toLocaleString()}</p></div>`;
+        });
+
+        const ctx = document.getElementById('financeChart').getContext('2d');
+        if (myChart) myChart.destroy();
+        myChart = new Chart(ctx, { type: 'bar', data: { labels: currs, datasets: [{ label: 'له (دين عليك)', data: tIn, backgroundColor: '#10b981', borderRadius: 5 }, { label: 'عليه (دين لك)', data: tOut, backgroundColor: '#ef4444', borderRadius: 5 }] }, options: { maintainAspectRatio: false, plugins: { legend: { labels: { color: getComputedStyle(document.body).getPropertyValue('--text-main') } } }, scales: { y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.1)' } }, x: { grid: { display: false } } } } });
+    }
+
+    function toggleCalc() { const m = document.getElementById('calc-modal'); m.style.display = (m.style.display === 'flex') ? 'none' : 'flex'; }
+    function calcInput(v) { document.getElementById('calc-display').value += v; }
+    function calcClear() { document.getElementById('calc-display').value = ''; }
+    function calcSolve() { try { document.getElementById('calc-display').value = eval(document.getElementById('calc-display').value); } catch(e) { document.getElementById('calc-display').value = 'خطأ'; } }
+    function copyToIn() { const val = document.getElementById('calc-display').value; if(!isNaN(parseFloat(val))) { document.getElementById('in-amount').value = val; toggleCalc(); showToast("تم النسخ"); } }
+    
+    function updateDBSize() { 
+        const data = JSON.stringify(localStorage); 
+        const sizeInKB = (data.length / 1024).toFixed(2);
+        document.getElementById('db-size').innerText = `حجم البيانات: ${sizeInKB} KB`;
+        const limitKB = 5120;
+        const usagePercent = (sizeInKB / limitKB) * 100;
+        if (usagePercent > 80) {
+            showToast(`⚠️ تحذير: الذاكرة ممتلئة بنسبة ${usagePercent.toFixed(0)}%`);
+            document.getElementById('db-size').style.color = 'var(--danger)';
+        } else {
+            document.getElementById('db-size').style.color = 'var(--text-dim)';
+        }
+    }
+
+    function unlock() { 
+        const pass = document.getElementById('app-pass').value; 
+        if(pass === localStorage.getItem('alaa_pass')) { 
+            document.getElementById('lock-screen').style.display = 'none'; 
+            if(document.getElementById('remember-me').checked) localStorage.setItem('alaa_remember', 'true'); 
+            addLog("تسجيل دخول", "تم الدخول بكلمة المرور");
+        } else alert("خطأ في كلمة المرور"); 
+    }
+    
+    function sync() { localStorage.setItem('alaa_v6_db', JSON.stringify(db)); const names = [...new Set(db.map(i => i.name))]; document.getElementById('names-list').innerHTML = names.map(n => `<option value="${n}">`).join(''); document.getElementById('select-statement').innerHTML = '<option value="">-- اختر الاسم --</option>' + names.map(n => `<option value="${n}">${n}</option>`).join(''); updateDBSize(); }
+    
+    function saveTransaction() { 
+        const name = document.getElementById('in-name').value.trim(), 
+              amount = parseFloat(document.getElementById('in-amount').value), 
+              curr = document.getElementById('in-curr').value, 
+              type = document.getElementById('in-type').value, 
+              note = document.getElementById('in-note').value || "عملية", 
+              phone = document.getElementById('in-phone').value, 
+              selectedDate = document.getElementById('in-date').value; 
+        
+        const dateStr = selectedDate ? new Date(selectedDate).toLocaleDateString('ar-YE') : new Date().toLocaleDateString('ar-YE'); 
+        if(!name || isNaN(amount)) return showToast("أكمل البيانات"); 
+        
+        let item = db.find(i => i.name === name && i.curr === curr && i.type === type); 
+        if(item) { 
+            item.total += amount; 
+            item.history.push({ d: dateStr, a: amount, n: note }); 
+            if(phone) item.phone = phone; 
+        } else { 
+            db.push({ id: Date.now(), name, total: amount, curr, type, phone, history: [{ d: dateStr, a: amount, n: note }] }); 
+        } 
+        addLog("عملية جديدة", `إضافة ${amount} ${curr} لـ ${name}`);
+        sync(); showToast("تم الحفظ"); reset(); 
+    }
+    
+    function renderStatement(name) { const area = document.getElementById('statement-area'); if(!name) { area.innerHTML=""; return; } const items = db.filter(i => i.name === name); area.innerHTML = items.map(i => `<div class="form-card" style="border-right:5px solid var(--primary-color);"><div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;"><button class="btn btn-warning" style="width:auto; padding:8px 15px; font-size:13px;" onclick="prepareSettle('${i.name}','${i.curr}',${i.total},'${i.type}')">تسديد</button><b>العملة: ${i.curr}</b></div><div style="text-align:center; margin: 15px 0; font-size: 18px; font-weight: bold;">الرصيد: ${i.total.toLocaleString()} (${i.type=='in'?'له':'عليه'})</div><div style="display:flex; gap:10px; margin-bottom:10px;"><button class="btn btn-success" style="flex:1;" onclick="sendWA('${i.phone}','${i.name}','${i.total}','${i.curr}')">واتساب</button><button class="btn btn-primary" style="flex:1;" onclick="printDirect('${i.name}','${i.curr}')">تقرير</button></div></div>`).join(''); }
+
+    function printDirect(n, c) { 
+        const clientEntries = db.filter(i => i.name === n && i.curr === c); 
+        let totalIn = 0, totalOut = 0, rowsHtml = '', waText = ''; 
+        waText = `*كشف حساب تفصيلي*%0A*العميل:* ${n}%0A*العملة:* ${c}%0A--------------------------%0A`;
+
+        clientEntries.forEach(item => { 
+            item.history.forEach(h => { 
+                const valIn = (item.type === 'in') ? h.a : 0;
+                const valOut = (item.type === 'out') ? h.a : 0;
+                totalIn += valIn; 
+                totalOut += valOut; 
+                rowsHtml += `<tr><td style="border:1px solid #000;padding:10px;">${h.d}</td><td style="border:1px solid #000;padding:10px;text-align:right;">${h.n}</td><td style="border:1px solid #000;padding:10px; color:green;">${valIn ? valIn.toLocaleString() : '-'}</td><td style="border:1px solid #000;padding:10px; color:red;">${valOut ? valOut.toLocaleString() : '-'}</td></tr>`; 
+                if(valIn > 0) waText += `🟢 ${h.d} | له: ${valIn.toLocaleString()}%0A   _${h.n}_%0A`;
+                if(valOut > 0) waText += `🔴 ${h.d} | عليه: ${valOut.toLocaleString()}%0A   _${h.n}_%0A`;
+            }); 
+        }); 
+        
+        const net = totalIn - totalOut;
+        const finalStatus = net >= 0 ? "دائن (لهُ)" : "مدين (عليهِ)";
+        const finalRelation = net >= 0 ? "المبلغ المتبقي لصالح العميل (له)" : "المبلغ المتبقي لصالح المكتب (لي)";
+
+        waText += `--------------------------%0A*الرصيد النهائي:* ${Math.abs(net).toLocaleString()} ${c}%0A*الحالة:* ${finalStatus}`;
+
+        const area = document.getElementById('print-area'); 
+        area.style.display = 'block'; 
+        area.innerHTML = `
+            <div class="no-print-zone">
+                <button onclick="executePrint()" class="btn btn-success" style="width:auto"><i class="fas fa-print"></i> طباعة</button>
+                <button onclick="saveAsPDF('${n}')" class="btn btn-primary" style="width:auto; background:#f43f5e;"><i class="fas fa-file-pdf"></i> حفظ PDF</button>
+                <button onclick="shareAsImage()" class="btn btn-warning" style="width:auto"><i class="fas fa-image"></i> حفظ صورة</button>
+                <button onclick="sendWaText('${waText}')" class="btn btn-success" style="width:auto; background:#25D366;"><i class="fab fa-whatsapp"></i> نص مرتب</button>
+                <button onclick="this.parentElement.parentElement.style.display='none'" class="btn" style="width:auto;background:#64748b;color:white">إغلاق</button>
+            </div>
+            <div id="pdf-content" style="direction:rtl;padding:30px;background:white;color:black; font-family: 'Segoe UI', Arial;">
+                <h2 style="text-align:center; border-bottom:3px double #000; padding-bottom:10px; margin-bottom:20px;">كشف حساب تفصيلي</h2>
+                <div style="display:flex; justify-content:space-between; margin-bottom:20px; font-size:16px;">
+                    <span><b>اسم العميل:</b> ${n}</span>
+                    <span><b>العملة:</b> ${c}</span>
+                </div>
+                <table style="width:100%;border-collapse:collapse; text-align:center;">
+                    <thead><tr style="background:#f2f2f2;"><th style="border:1px solid #000;padding:12px;">التاريخ</th><th style="border:1px solid #000;padding:12px;">البيان</th><th style="border:1px solid #000;padding:12px;">دائن (له)</th><th style="border:1px solid #000;padding:12px;">مدين (عليه)</th></tr></thead>
+                    <tbody>
+                        ${rowsHtml}
+                        <tr style="background:#fafafa; font-weight:bold; border-top: 2px solid #000;">
+                            <td colspan="2" style="border:1px solid #000;padding:12px; text-align:left;">إجمالي الحركات:</td>
+                            <td style="border:1px solid #000;padding:12px; color:green;">${totalIn.toLocaleString()}</td>
+                            <td style="border:1px solid #000;padding:12px; color:red;">${totalOut.toLocaleString()}</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <div style="margin-top:30px; padding:20px; border:2px solid #000; background:#f9f9f9;">
+                    <h3 style="margin:0; text-align:center; font-size:22px;">الرصيد النهائي: ${Math.abs(net).toLocaleString()} ${c}</h3>
+                    <p style="text-align:center; margin-top:10px; font-weight:bold; font-size:16px; color:${net >= 0 ? 'green' : 'red'};">
+                        الحالة: ${finalStatus} | ${finalRelation}
+                    </p>
+                </div>
+            </div>`; 
+    }
+
+    function printAllBalances() {
+        if (db.length === 0) return showToast("لا توجد بيانات");
+        let rowsHtml = '';
+        let totalByCurr = {};
+        db.forEach(item => {
+            rowsHtml += `<tr><td style="border:1px solid #000;padding:8px;">${item.name}</td><td style="border:1px solid #000;padding:8px;font-weight:bold;">${item.total.toLocaleString()}</td><td style="border:1px solid #000;padding:8px;">${item.curr}</td><td style="border:1px solid #000;padding:8px;">${item.type==='in'?'له':'عليه'}</td></tr>`;
+            if(!totalByCurr[item.curr]) totalByCurr[item.curr] = {in:0, out:0};
+            totalByCurr[item.curr][item.type] += item.total;
+        });
+        let sumHtml = '<div style="margin-top:20px;">';
+        for(let c in totalByCurr) { sumHtml += `<p><b>${c}:</b> له: ${totalByCurr[c].in.toLocaleString()} | عليه: ${totalByCurr[c].out.toLocaleString()}</p>`; }
+        sumHtml += '</div>';
+
+        const area = document.getElementById('print-area');
+        area.style.display = 'block';
+        area.innerHTML = `
+            <div class="no-print-zone"><button onclick="window.print()" class="btn btn-success" style="width:auto">طباعة</button><button onclick="this.parentElement.parentElement.style.display='none'" class="btn" style="width:auto;background:#64748b;color:white">إغلاق</button></div>
+            <div style="direction:rtl;padding:30px;background:white;color:black;">
+                <h2 style="text-align:center;border-bottom:2px solid #000;">تقرير أرصدة العملاء الجماعي</h2>
+                <table style="width:100%;border-collapse:collapse;margin-top:20px;">
+                    <thead><tr style="background:#eee;"><th style="border:1px solid #000;padding:8px;">الاسم</th><th style="border:1px solid #000;padding:8px;">الرصيد</th><th style="border:1px solid #000;padding:8px;">العملة</th><th style="border:1px solid #000;padding:8px;">الحالة</th></tr></thead>
+                    <tbody>${rowsHtml}</tbody>
+                </table>
+                ${sumHtml}
+            </div>`;
+    }
+
+    function saveAsPDF(clientName) {
+        const element = document.getElementById('pdf-content');
+        const opt = { margin: 10, filename: `كشف_${clientName}.pdf`, image: { type: 'jpeg', quality: 0.98 }, html2canvas: { scale: 2 }, jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' } };
+        showToast("جاري التجهيز..."); html2pdf().set(opt).from(element).save().then(()=>showToast("تم الحفظ"));
+    }
+
+    function smartReset() {
+        if(confirm("سيتم حفظ نسخة احتياطية وتصفير السجلات مع بقاء الأرصدة. استمرار؟")) {
+            if(prompt("اكتب 'تأكيد':") === "تأكيد") {
+                backup();
+                setTimeout(() => {
+                    const dNow = new Date().toLocaleDateString('ar-YE');
+                    db = db.map(i => ({...i, history: [{d: dNow, a: i.total, n: "رصيد مرحل (تصفية)"}]}));
+                    addLog("تصفير", "تم إجراء تصفير ذكي للحسابات");
+                    sync(); showToast("تم التصفير الذكي ✅");
+                    if(document.getElementById('pane-list').classList.contains('active')) renderFullList();
+                }, 1000);
+            }
+        }
+    }
+
+    function clearFullDatabase() {
+        if(confirm("تنبيه: سيتم مسح كل شيء وحفظ نسخة احتياطية أولاً. هل أنت متأكد؟")) {
+            if(prompt("اكتب 'حذف' للتأكيد:") === "حذف") {
+                backup();
+                setTimeout(() => {
+                    addLog("حذف شامل", "تم مسح قاعدة البيانات بالكامل");
+                    db = []; sync(); location.reload();
+                }, 1000);
+            }
+        }
+    }
+
+    function sendWaText(text) { window.open(`https://wa.me/?text=${text}`); }
+    function shareAsImage() { const target = document.getElementById('pdf-content'); html2canvas(target, { scale: 2 }).then(canvas => { const link = document.createElement('a'); link.download = `تقرير_${Date.now()}.png`; link.href = canvas.toDataURL(); link.click(); }); }
+    function toggleTheme() { document.body.classList.toggle('light-mode'); localStorage.setItem('alaa_theme', document.body.classList.contains('light-mode')?'light':'dark'); }
+    function switchTab(p, b) { document.querySelectorAll('.content-section, .nav-item').forEach(e => e.classList.remove('active')); document.getElementById('pane-'+p).classList.add('active'); if(b) b.classList.add('active'); if(p === 'list') renderFullList(); if(p === 'stats') renderStats(); }
+    function renderFullList() { document.getElementById('full-list-body').innerHTML = db.map(i => `<tr><td>${i.name}</td><td style="color:${i.type=='in'?'var(--success)':'var(--danger)'}">${i.total.toLocaleString()}</td><td>${i.curr}</td><td><button onclick="openEdit(${i.id})" style="background:none;border:none;color:var(--warning);"><i class="fas fa-edit"></i></button><button onclick="del(${i.id})" style="background:none;border:none;color:var(--danger);"><i class="fas fa-trash"></i></button></td></tr>`).join(''); }
+    function openEdit(id) { const item = db.find(i => i.id === id); document.getElementById('edit-id').value = id; document.getElementById('edit-amount').value = item.total; document.getElementById('edit-note').value = item.history[item.history.length-1].n; document.getElementById('edit-modal').style.display = 'flex'; }
+    function closeEdit() { document.getElementById('edit-modal').style.display = 'none'; }
+    function saveEdit() { 
+        const id = parseInt(document.getElementById('edit-id').value), item = db.find(i => i.id === id); 
+        const oldVal = item.total;
+        item.total = parseFloat(document.getElementById('edit-amount').value); 
+        item.history[item.history.length-1].n = document.getElementById('edit-note').value; 
+        addLog("تعديل", `تعديل رصيد ${item.name} من ${oldVal} إلى ${item.total}`);
+        sync(); renderFullList(); closeEdit(); showToast("تم التعديل"); 
+    }
+    function restore(e) { const reader = new FileReader(); reader.onload = (x) => { db = JSON.parse(x.target.result); addLog("استعادة", "تم استعادة بيانات من ملف خارجي"); sync(); location.reload(); }; reader.readAsText(e.target.files[0]); }
+    function showToast(m) { const t = document.getElementById('toast'); t.innerText=m; t.style.display='block'; setTimeout(()=>t.style.display='none', 2000); }
+    function reset() { document.getElementById('in-name').value=""; document.getElementById('in-amount').value=""; document.getElementById('in-note').value=""; document.getElementById('in-date').value=""; }
+    function del(id) { 
+        if(confirm("حذف؟")) { 
+            const item = db.find(i => i.id === id);
+            addLog("حذف عميل", `تم حذف بيانات ${item.name} (${item.curr})`);
+            db = db.filter(i => i.id !== id); sync(); renderFullList(); 
+        } 
+    }
+    function manageLock() { let p = prompt("كلمة المرور الجديدة:"); if(p) { localStorage.setItem('alaa_pass', p); showToast("تم الحفظ"); } }
+    function backup() { addLog("نسخ احتياطي", "تم تصدير ملف البيانات"); let b = new Blob([JSON.stringify(db)], {type:'application/json'}); let a = document.createElement('a'); a.href=URL.createObjectURL(b); a.download='محاسبة_علاء_نسخة_احتياطية.json'; a.click(); }
+    function sendWA(p,n,t,c) { if(!p) return alert("لا يوجد رقم"); window.open(`https://wa.me/${p}?text=العميل: ${n}%0Aالرصيد: ${t} ${c}`); }
+    function getHint(n) { const m = db.filter(i => i.name === n); document.getElementById('hint').innerText = m.length ? "الأرصدة: " + m.map(x => `${x.total} ${x.curr}`).join(' | ') : ""; }
+    function prepareSettle(name, curr, amount, type) { document.getElementById('in-name').value = name; document.getElementById('in-curr').value = curr; document.getElementById('in-amount').value = amount; document.getElementById('in-type').value = (type === 'in' ? 'out' : 'in'); document.getElementById('in-note').value = "سداد حساب"; switchTab('add', document.getElementById('nav-add')); showToast("جاهز للسداد"); }
+
+    window.onload = () => { 
+        if(localStorage.getItem('alaa_theme') === 'light') toggleTheme();
+        
+        // التحقق من القفل
+        if(localStorage.getItem('alaa_pass') && localStorage.getItem('alaa_remember') !== 'true') {
+            document.getElementById('lock-screen').style.display = 'flex';
+        }
+
+        // تحديث واجهة البصمة عند التحميل
+        updateBiometricUI();
+        sync(); 
+    };
+</script>
+</body>
+</html>
